@@ -1,0 +1,26 @@
+# 核心框架
+fastmcp>=0.1.0
+uvicorn>=0.24.0
+
+# 数据处理
+prance>=1.1.0              # Swagger 解析器
+deepdiff>=6.7.0            # JSON Diff 引擎
+httpx>=0.25.0              # HTTP 客户端
+
+# 管理后台
+streamlit>=1.28.0          # Web UI 框架
+
+# 基础设施
+APScheduler>=3.10.0        # 定时任务调度器
+aiolimiter>=1.1.0          # 异步限流器
+
+# 工程化
+pydantic>=2.0.0            # 数据校验
+pydantic-settings>=2.0.0   # 配置管理
+python-dotenv>=1.0.0       # 环境变量管理
+loguru>=0.7.0              # 日志框架（可选）
+
+# 测试
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+respx>=0.20.0

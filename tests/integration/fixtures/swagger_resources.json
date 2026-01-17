@@ -1,0 +1,47 @@
+[
+    {
+        "name": "Feedback",
+        "location": "/v2/api-docs?group=Feedback",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "basic",
+        "location": "/v2/api-docs?group=basic",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "followup-aireport",
+        "location": "/v2/api-docs?group=followup-aireport",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "followup-core",
+        "location": "/v2/api-docs?group=followup-core",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "followup-management",
+        "location": "/v2/api-docs?group=followup-management",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "sys",
+        "location": "/v2/api-docs?group=sys",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "tenant",
+        "location": "/v2/api-docs?group=tenant",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "tool",
+        "location": "/v2/api-docs?group=tool",
+        "swaggerVersion": "2.0"
+    },
+    {
+        "name": "uptClient",
+        "location": "/v2/api-docs?group=uptClient",
+        "swaggerVersion": "2.0"
+    }
+]

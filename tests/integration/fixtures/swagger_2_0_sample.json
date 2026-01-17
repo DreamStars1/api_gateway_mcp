@@ -1,0 +1,356 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "version": "3.2.0"
+  },
+  "host": "localhost:8081",
+  "basePath": "/",
+  "tags": [
+    {
+      "name": "AI报告管理",
+      "description": "AI Report Controller"
+    }
+  ],
+  "paths": {
+    "/PH/aiReport/callBack": {
+      "post": {
+        "tags": ["AI报告管理"],
+        "summary": "接收AI报告生成回调",
+        "operationId": "handleAIReportCallbackUsingPOST",
+        "consumes": ["application/json"],
+        "produces": ["*/*"],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "callbackDto",
+            "description": "回调数据",
+            "required": false,
+            "schema": {
+              "$ref": "#/definitions/AIReportCallbackDto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/R«string»"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/PH/aiReport/generate": {
+      "post": {
+        "tags": ["AI报告管理"],
+        "summary": "发送随访报告请求",
+        "operationId": "sentAIReportRequestUsingPOST",
+        "consumes": ["application/json"],
+        "produces": ["*/*"],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "msg",
+            "description": "随访报告请求",
+            "required": false,
+            "schema": {
+              "$ref": "#/definitions/FollowupQuestionnaireAIReportMsg"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/R«object»"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "AIReportCallbackDto": {
+      "type": "object",
+      "properties": {
+        "patient_id": {
+          "type": "string"
+        },
+        "record_id": {
+          "type": "string"
+        },
+        "sections": {
+          "$ref": "#/definitions/SectionsDto"
+        },
+        "template_id": {
+          "type": "string"
+        }
+      }
+    },
+    "AdviceDto": {
+      "type": "object",
+      "properties": {
+        "健康状况评估": {
+          "$ref": "#/definitions/HealthAssessmentDto"
+        },
+        "生活指导": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "风险预警": {
+          "$ref": "#/definitions/RiskWarningDto"
+        }
+      }
+    },
+    "ComplianceDto": {
+      "type": "object",
+      "properties": {
+        "用药依从性": {
+          "type": "string"
+        },
+        "药物不良反应": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "FollowupQuestionnaireAIReportMsg": {
+      "type": "object",
+      "properties": {
+        "callback_url": {
+          "type": "string"
+        },
+        "dept_id": {
+          "type": "string"
+        },
+        "disease": {
+          "type": "string"
+        },
+        "followup_record_id": {
+          "type": "string"
+        },
+        "history_summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hospital_id": {
+          "type": "string"
+        },
+        "patient_id": {
+          "type": "string"
+        },
+        "questionnaire": {
+          "$ref": "#/definitions/QuestionnaireDto"
+        },
+        "scenario": {
+          "type": "string"
+        },
+        "template_id": {
+          "type": "string"
+        },
+        "trace": {
+          "$ref": "#/definitions/TraceDto"
+        }
+      }
+    },
+    "HealthAssessmentDto": {
+      "type": "object",
+      "properties": {
+        "功能与生活质量": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "治疗依从性与反应": {
+          "$ref": "#/definitions/ComplianceDto"
+        },
+        "症状变化趋势": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "QuestionnaireDto": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/QuestionnaireItemDto"
+          }
+        },
+        "submitted_at": {
+          "type": "string"
+        },
+        "submitted_version": {
+          "type": "string"
+        },
+        "unanswered_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/QuestionnaireItemDto"
+          }
+        }
+      }
+    },
+    "QuestionnaireItemDto": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string"
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SelectedAnswerDto"
+          }
+        },
+        "type": {
+          "type": "string"
+        },
+        "unanswered": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RiskWarningDto": {
+      "type": "object",
+      "properties": {
+        "异常信号（红旗征）": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "需重点追问事项": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "风险等级": {
+          "type": "string"
+        }
+      }
+    },
+    "R«object»": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "description": "返回code"
+        },
+        "data": {
+          "type": "object",
+          "description": "返回数据"
+        },
+        "date": {
+          "type": "integer",
+          "format": "int64",
+          "description": "时间戳"
+        },
+        "message": {
+          "type": "string",
+          "description": "返回状态描述"
+        },
+        "status": {
+          "type": "string",
+          "description": "返回状态(OK/SUCCESS:成功; ERROR:失败)",
+          "enum": ["OK", "SUCCESS", "ERROR"]
+        }
+      }
+    },
+    "R«string»": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "description": "返回code"
+        },
+        "data": {
+          "type": "string",
+          "description": "返回数据"
+        },
+        "date": {
+          "type": "integer",
+          "format": "int64",
+          "description": "时间戳"
+        },
+        "message": {
+          "type": "string",
+          "description": "返回状态描述"
+        },
+        "status": {
+          "type": "string",
+          "description": "返回状态(OK/SUCCESS:成功; ERROR:失败)",
+          "enum": ["OK", "SUCCESS", "ERROR"]
+        }
+      }
+    },
+    "SectionsDto": {
+      "type": "object",
+      "properties": {
+        "advice": {
+          "$ref": "#/definitions/AdviceDto"
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "SelectedAnswerDto": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "TraceDto": {
+      "type": "object",
+      "properties": {
+        "input_hash": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
