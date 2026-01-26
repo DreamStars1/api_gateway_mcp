@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "openapi-gateway": {
+      "url": "https://mcp.yourdomain.com",
+      "headers": {
+        "Authorization": "Bearer your-token-here"
+      }
+    }
+  }
+}

@@ -1,9 +1,10 @@
 # 核心框架
-fastmcp>=0.1.0
+mcp>=0.1.0  # MCP 官方 SDK（包含 mcp.server.fastmcp）
 uvicorn>=0.24.0
 
 # 数据处理
 prance>=1.1.0              # Swagger 解析器
+openapi-spec-validator>=0.5.0  # OpenAPI 规范验证器（prance 依赖）
 deepdiff>=6.7.0            # JSON Diff 引擎
 httpx>=0.25.0              # HTTP 客户端
 

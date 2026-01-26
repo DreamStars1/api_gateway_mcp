@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "openapi-gateway": {
+      "url": "https://mcp.yourdomain.com"
+    }
+  }
+}

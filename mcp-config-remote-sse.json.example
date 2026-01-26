@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "openapi-gateway": {
+      "url": "http://your-server-ip:8000"
+    }
+  }
+}

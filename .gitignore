@@ -48,8 +48,13 @@ logs/
 htmlcov/
 .tox/
 
-# 数据文件（可选，根据需求决定是否忽略）
+# 数据文件
 # data/api_docs.json
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+!data/.gitkeep
 
 # 操作系统
 .DS_Store

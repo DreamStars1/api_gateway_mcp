@@ -1,0 +1,14 @@
+{
+    "mcpServers": {
+        "openapi-gateway": {
+            "command": "python",
+            "args": [
+                "-m",
+                "app.main"
+            ],
+            "env": {
+                "PYTHONPATH": "."
+            }
+        }
+    }
+}

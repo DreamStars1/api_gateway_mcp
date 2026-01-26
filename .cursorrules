@@ -9,19 +9,19 @@
 调用 API 的流程必须严格遵守以下顺序，**严禁猜测参数**：
 
 1. **第一步：获取模块列表**
-   - 调用 Resource: `api://map`
+   - 调用 Resource: `mcp://gateway/modules`
    - 返回: 模块名列表，如 `["User", "Order", "Payment"]`
    - 用途: 了解有哪些可用的 API 模块
 
 2. **第二步：获取模块下的 API 列表**
-   - 调用 Resource: `api://list/{module}`
+   - 调用 Resource: `mcp://gateway/docs/{module}`
    - 参数: `module` - 从第一步获取的模块名
    - 返回: API 列表，包含 path, method, summary
    - 用途: 了解该模块下有哪些具体的 API
 
 3. **第三步：获取 API 详细定义**
-   - 调用 Resource: `api://detail/{path}/{method}`
-   - 参数: `path` 和 `method` - 从第二步获取
+   - 调用 Resource: `mcp://gateway/api/{module}/{path}/{method}`
+   - 参数: `module`, `path`, `method` - 从第二步获取
    - 返回: 完整的 JSON Schema 参数定义
    - 用途: 了解 API 的完整参数要求
 
@@ -53,9 +53,9 @@
 用户: "我想获取用户信息"
 
 你的操作:
-1. 调用 api://map → 获取 ["User", "Order", ...]
-2. 调用 api://list/User → 获取用户相关的 API 列表
-3. 找到 "获取用户信息" 的 API，调用 api://detail/{path}/{method}
+1. 调用 mcp://gateway/modules → 获取 ["User", "Order", ...]
+2. 调用 mcp://gateway/docs/User → 获取用户相关的 API 列表
+3. 找到 "获取用户信息" 的 API，调用 mcp://gateway/api/User/{path}/{method}
 4. 根据定义构建参数，调用 call_api
 ```
 

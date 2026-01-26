@@ -19,7 +19,7 @@ from .exceptions import (
     DomainError,
     ApiNotFoundError,
     DocumentParseError,
-    ModuleNotFoundError as ApiModuleNotFoundError,  # 避免与内置异常冲突
+    ApiModuleNotFoundError,
     InvalidApiDefinitionError,
 )
 

@@ -76,8 +76,6 @@ class DocumentParseError(DomainError):
 class ApiModuleNotFoundError(DomainError):
     """当查询的模块不存在时抛出
     
-    注意：与内置的 ModuleNotFoundError 同名但用途不同。
-    内置异常用于 Python 模块导入失败，此异常用于 API 模块（分类）不存在。
     
     当通过模块名查询 API 列表时，如果该模块不存在，则抛出此异常。
     

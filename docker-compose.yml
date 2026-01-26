@@ -1,1 +1,92 @@
-# docker-compose.yml - 待实现
+version: '3.8'
+
+services:
+  api-gateway-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-gateway-mcp
+    # 暴露 MCP 服务器端口（SSE 模式）
+    ports:
+      - "${MCP_PORT:-8000}:8000"
+    volumes:
+      # 挂载数据目录（持久化数据库）
+      - ./data:/app/data
+      # 挂载配置文件（读写模式，支持通过管理界面修改配置）
+      - ./.env:/app/.env
+    # 添加 extra_hosts 以支持访问宿主机服务
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # MCP 服务器配置（SSE 模式）
+      - MCP_PORT=${MCP_PORT:-8000}
+      - MCP_HOST=${MCP_HOST:-0.0.0.0}
+      # API 配置
+      # 注意：如果 Swagger 服务在宿主机上，应使用 host.docker.internal
+      # 例如：SWAGGER_BASE_URL=http://host.docker.internal:8080
+      - API_BASE_URL=${API_BASE_URL:-http://host.docker.internal:8080}
+      - SWAGGER_BASE_URL=${SWAGGER_BASE_URL:-http://host.docker.internal:8080}
+      
+      # 认证配置（可选）
+      - API_AUTH_TOKEN=${API_AUTH_TOKEN:-}
+      - API_AUTH_HEADER=${API_AUTH_HEADER:-Authorization}
+      - API_AUTH_PREFIX=${API_AUTH_PREFIX:-Bearer}
+      
+      # 定时任务配置
+      - SERVICE_DISCOVERY_INTERVAL_MINUTES=${SERVICE_DISCOVERY_INTERVAL_MINUTES:-15}
+      - CHANGE_DETECTION_INTERVAL_MINUTES=${CHANGE_DETECTION_INTERVAL_MINUTES:-15}
+      
+      # 邮件通知配置（可选）
+      # 注意：敏感信息应通过 .env 文件配置，不要硬编码
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+    restart: unless-stopped
+    networks:
+      - api-gateway-network
+
+  # Streamlit 管理界面（可选，如果需要 Web 界面）
+  admin-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-gateway-admin-ui
+    command: streamlit run app/interfaces/admin_ui/main.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true
+    volumes:
+      - ./data:/app/data
+      # 挂载配置文件（读写模式，支持通过管理界面修改配置并持久化保存）
+      - ./.env:/app/.env
+    ports:
+      - "8501:8501"
+    # 添加 extra_hosts 以支持访问宿主机服务
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # 注意：如果 Swagger 服务在宿主机上，应使用 host.docker.internal
+      - API_BASE_URL=${API_BASE_URL:-http://host.docker.internal:8080}
+      - SWAGGER_BASE_URL=${SWAGGER_BASE_URL:-http://host.docker.internal:8080}
+      - SERVICE_DISCOVERY_INTERVAL_MINUTES=${SERVICE_DISCOVERY_INTERVAL_MINUTES:-15}
+      - CHANGE_DETECTION_INTERVAL_MINUTES=${CHANGE_DETECTION_INTERVAL_MINUTES:-15}
+      # 邮件通知配置（与 api-gateway-mcp 保持一致）
+      - SMTP_HOST=${SMTP_HOST:-smtp.qq.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-1399700195@qq.com}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-duzzatnlvnrnhccb}
+      - SMTP_FROM=${SMTP_FROM:-1399700195@qq.com}
+    depends_on:
+      - api-gateway-mcp
+    restart: unless-stopped
+    networks:
+      - api-gateway-network
+    # 注意：Streamlit 健康检查需要安装 curl，或者使用 Python 检查
+    # healthcheck:
+    #   test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8501/_stcore/health')"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 3
+
+networks:
+  api-gateway-network:
+    driver: bridge

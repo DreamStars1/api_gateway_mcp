@@ -10,6 +10,7 @@
 from .catalog import Category, ApiCatalog, ApiList
 from .definition import ApiSummary, Parameter, ApiDefinition
 from .runtime import ApiResult
+from .module import Module
 
 __all__ = [
     "Category",
@@ -19,4 +20,5 @@ __all__ = [
     "Parameter",
     "ApiDefinition",
     "ApiResult",
+    "Module",
 ]

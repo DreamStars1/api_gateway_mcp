@@ -56,20 +56,20 @@
 
 ### 2.2 技术选型
 
-| 模块分类           | 组件           | 选型          | 核心作用                          |
-| ------------------ | -------------- | ------------- | --------------------------------- |
+| 模块分类     | 组件           | 选型          | 核心作用                          |
+| ------------ | -------------- | ------------- | --------------------------------- |
 | **核心框架** | Language       | Python 3.11+  | 基础环境                          |
-|                    | MCP Framework  | fastmcp       | 提供 MCP 服务，对接 Claude/Cursor |
-| **数据处理** | Swagger Parser | prance        | ✨ 解析 Swagger，处理 $ref        |
-|                    | Diff Engine    | deepdiff      | ✨ 计算 JSON 变更，生成通知内容   |
-|                    | HTTP Client    | httpx         | 异步请求后端接口                  |
-| **管理后台** | Web UI         | streamlit     | ✨ 极速构建 Admin 管理大屏        |
+|              | MCP Framework  | fastmcp       | 提供 MCP 服务，对接 Claude/Cursor |
+| **数据处理** | Swagger Parser | prance        | ✨ 解析 Swagger，处理 $ref         |
+|              | Diff Engine    | deepdiff      | ✨ 计算 JSON 变更，生成通知内容    |
+|              | HTTP Client    | httpx         | 异步请求后端接口                  |
+| **管理后台** | Web UI         | streamlit     | ✨ 极速构建 Admin 管理大屏         |
 | **基础设施** | Database       | sqlite3       | (标准库) 存储模块、快照、日志     |
-|                    | Scheduler      | APScheduler   | ✨ 执行每 15 分钟的自动巡检       |
-|                    | Rate Limit     | aiolimiter    | 限制请求速率，保护后端            |
+|              | Scheduler      | APScheduler   | ✨ 执行每 15 分钟的自动巡检        |
+|              | Rate Limit     | aiolimiter    | 限制请求速率，保护后端            |
 | **工程化**   | Validation     | pydantic      | 数据校验                          |
-|                    | Config         | python-dotenv | 环境变量管理                      |
-|                    | Logging        | loguru        | (可选) 更好的日志体验             |
+|              | Config         | python-dotenv | 环境变量管理                      |
+|              | Logging        | loguru        | (可选) 更好的日志体验             |
 | **交付**     | Container      | Docker        | 统一运行环境                      |
 
 ## 3. 核心功能设计
@@ -352,8 +352,9 @@
 
 ### 5.1 配置项
 
-| 配置项           | 环境变量                  | 默认值                    | 说明                             |
-| ---------------- | ------------------------- | ------------------------- | -------------------------------- |
+| 配置项           | 环境变量                | 默认值                  | 说明                             |
+| ---------------- | ----------------------- | ----------------------- | -------------------------------- |
+| 项目根目录       | `N/A`                   | 自动计算                | 项目根目录路径（只读属性）       |
 | API 基础地址     | `API_BASE_URL`          | `http://localhost:8080` | 目标 API 服务地址                |
 | API 认证 Token   | `API_AUTH_TOKEN`        | `None`                  | API 认证令牌                     |
 | 认证 Header      | `API_AUTH_HEADER`       | `Authorization`         | 认证头名称                       |
@@ -367,6 +368,8 @@
 | 响应大小限制     | `MAX_RESPONSE_SIZE`     | `50000`                 | 最大响应大小（字节）             |
 | 日志级别         | `LOG_LEVEL`             | `DEBUG`                 | 日志级别                         |
 | 日志格式         | `LOG_FORMAT`            | `text`                  | 日志格式（text/json）            |
+
+**注意**: `project_root` 是只读属性，通过 `settings.project_root` 访问，自动基于 `config.py` 文件位置计算项目根目录，用于定位项目内的资源文件（如 `database/schema.sql`）。
 
 ### 5.2 配置加载
 
@@ -717,3 +720,6 @@ mcp-gateway/
 - 使用 APScheduler 执行定时任务
 - 默认间隔 15 分钟
 - 执行服务发现和变更检测
+
+
+   
