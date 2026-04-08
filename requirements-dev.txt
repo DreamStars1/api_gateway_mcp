@@ -1,0 +1,4 @@
+# 开发/质量门禁（与 pyproject.toml 中 [tool.ruff] / [tool.mypy] 配套）
+# 安装: pip install -r requirements-dev.txt
+ruff>=0.8.0
+mypy>=1.13.0

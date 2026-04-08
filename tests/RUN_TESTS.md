@@ -42,6 +42,22 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+开发/门禁额外依赖（Ruff、Mypy）：
+
+```powershell
+pip install -r requirements-dev.txt
+```
+
+## 质量门禁（Ruff + Mypy + Pytest + Docstring）
+
+在项目根目录（PowerShell）：
+
+```powershell
+.\scripts\check_dev.ps1
+```
+
+可选：`-SkipMypy` 跳过 Mypy；`-DocstringStrict` 在存在未完成 docstring 待办时失败。
+
 ## 运行测试
 
 ### 方法 1: 使用测试脚本（推荐）
