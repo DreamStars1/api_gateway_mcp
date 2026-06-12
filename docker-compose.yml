@@ -18,9 +18,19 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      # 默认禁用容器内代理，避免外部代理影响飞书 Webhook 等外呼
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - ALL_PROXY=
+      - NO_PROXY=localhost,127.0.0.1,host.docker.internal
       # MCP 服务器配置（SSE 模式）
       - MCP_PORT=${MCP_PORT:-8000}
       - MCP_HOST=${MCP_HOST:-0.0.0.0}
+      # 项目与文档源配置
+      - DEFAULT_PROJECT_NAME=${DEFAULT_PROJECT_NAME:-default}
+      - DOC_SOURCE_TYPE=${DOC_SOURCE_TYPE:-swagger_resources}
+      - OPENAPI_DOC_URL=${OPENAPI_DOC_URL:-}
+      - DEFAULT_MODULE_NAME=${DEFAULT_MODULE_NAME:-default}
       # API 配置
       # 注意：如果 Swagger 服务在宿主机上，应使用 host.docker.internal
       # 例如：SWAGGER_BASE_URL=http://host.docker.internal:8080
@@ -64,17 +74,27 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      # 默认禁用容器内代理，避免外部代理影响飞书 Webhook 等外呼
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - ALL_PROXY=
+      - NO_PROXY=localhost,127.0.0.1,host.docker.internal
+      # 项目与文档源配置
+      - DEFAULT_PROJECT_NAME=${DEFAULT_PROJECT_NAME:-default}
+      - DOC_SOURCE_TYPE=${DOC_SOURCE_TYPE:-swagger_resources}
+      - OPENAPI_DOC_URL=${OPENAPI_DOC_URL:-}
+      - DEFAULT_MODULE_NAME=${DEFAULT_MODULE_NAME:-default}
       # 注意：如果 Swagger 服务在宿主机上，应使用 host.docker.internal
       - API_BASE_URL=${API_BASE_URL:-http://host.docker.internal:8080}
       - SWAGGER_BASE_URL=${SWAGGER_BASE_URL:-http://host.docker.internal:8080}
       - SERVICE_DISCOVERY_INTERVAL_MINUTES=${SERVICE_DISCOVERY_INTERVAL_MINUTES:-15}
       - CHANGE_DETECTION_INTERVAL_MINUTES=${CHANGE_DETECTION_INTERVAL_MINUTES:-15}
       # 邮件通知配置（与 api-gateway-mcp 保持一致）
-      - SMTP_HOST=${SMTP_HOST:-smtp.qq.com}
+      - SMTP_HOST=${SMTP_HOST:-}
       - SMTP_PORT=${SMTP_PORT:-587}
-      - SMTP_USER=${SMTP_USER:-1399700195@qq.com}
-      - SMTP_PASSWORD=${SMTP_PASSWORD:-duzzatnlvnrnhccb}
-      - SMTP_FROM=${SMTP_FROM:-1399700195@qq.com}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM=${SMTP_FROM:-}
     depends_on:
       - api-gateway-mcp
     restart: unless-stopped

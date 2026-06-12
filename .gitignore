@@ -64,3 +64,18 @@ Thumbs.db
 *.tmp
 *.bak
 *.swp
+
+# ============================================
+# 仅提交必要用户文档（内部设计/归档文档不提交）
+# ============================================
+documents/ARCHITECTURE.md
+documents/REQUIREMENTS.md
+documents/CODING_STANDARDS.md
+documents/SCHEDULER_INTEGRATION.md
+documents/TODO_DOCSTRING_BY_MODULE.md
+documents/UPDATE_NOTES.md
+documents/multi-project-design/
+documents/incidents/
+documents/archive/
+.kiro/
+

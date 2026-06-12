@@ -79,6 +79,8 @@ pip install -r requirements.txt
 
 ### 5. 配置环境变量
 
+> **提示**：复制 `.env.example` 后，切勿将 `.env` 或数据库文件提交到 Git（已通过 `.gitignore` 忽略）。
+
 ```bash
 # 复制配置示例文件
 # Windows:
@@ -91,7 +93,7 @@ cp .env.example .env
 编辑 `.env` 文件，配置必要的参数：
 
 ```env
-# 必需配置
+# 必需配置（端口需与实际 Swagger 服务一致）
 API_BASE_URL=http://localhost:8080
 API_AUTH_TOKEN=your_token_here
 
@@ -127,9 +129,11 @@ python -m app.main
 # 3. 运行测试（开发中）
 pytest tests/
 
-# 4. 代码检查（开发中）
-flake8 app/
-mypy app/
+# 4. 质量门禁（推荐）
+pip install -r requirements-dev.txt
+.\scripts\check_dev.ps1
+# 可选：仅 docstring 待办非空失败
+# .\scripts\check_dev.ps1 -DocstringStrict
 ```
 
 ### 退出虚拟环境

@@ -310,29 +310,17 @@ from typing import *
 
 ## 10. 代码检查工具
 
-### 10.1 必须使用的工具
+### 10.1 仓库内实际配置（以文件为准）
 
-- **flake8**: 代码风格检查
-- **mypy**: 类型检查
-- **black**: 代码格式化（可选，但推荐）
+- **Ruff**：lint + format，配置见项目根目录 **`pyproject.toml`** 中 `[tool.ruff]`。
+- **Mypy**：配置见 **`pyproject.toml`** 中 `[tool.mypy]`。**`scripts/check_dev.ps1`** 对 **`app`** 整包做类型检查；少数占位模块在 `overrides` 中暂跳过，待实现后收紧。
+- **统一入口**：PowerShell 执行 **`.\scripts\check_dev.ps1`**（需先 `pip install -r requirements-dev.txt`）。可选参数：`-SkipMypy`、`-DocstringStrict`（docstring 待办非空则失败）。
+- **文档字符串**：`python scripts/generate_docstring_todo.py`；`--strict` 用于门禁。
+- **长函数报告（可选）**：`python scripts/report_long_functions.py --threshold 80`
 
-### 10.2 配置示例
+### 10.2 历史说明（仅供参考）
 
-**setup.cfg** (flake8):
-```ini
-[flake8]
-max-line-length = 100
-exclude = venv,__pycache__,*.pyc
-```
-
-**mypy.ini**:
-```ini
-[mypy]
-python_version = 3.11
-warn_return_any = True
-warn_unused_configs = True
-disallow_untyped_defs = True
-```
+早期文档曾示例 **flake8** + **setup.cfg**；若与 **`pyproject.toml`** 冲突，**以 pyproject 与 check_dev 为准**。
 
 ## 11. 项目特定规范
 
@@ -362,8 +350,8 @@ disallow_untyped_defs = True
 - [ ] 所有公共类、函数、方法都有文档字符串
 - [ ] 文档字符串使用 Google Style 格式
 - [ ] 所有函数都有类型提示
-- [ ] 代码通过 flake8 检查
-- [ ] 代码通过 mypy 类型检查
+- [ ] 代码通过 **Ruff** 检查（`ruff check` / `ruff format --check`）
+- [ ] 代码通过 **check_dev** 中的 **mypy**（`python -m mypy app`）
 - [ ] 异常使用领域异常类
 - [ ] 测试覆盖关键功能
 - [ ] 没有硬编码的配置值

@@ -1,27 +1,30 @@
 """领域层模块"""
+
 # 导出模型
-from .models import (
-    Category,
-    ApiCatalog,
-    ApiList,
-    ApiSummary,
-    Parameter,
-    ApiDefinition,
-    ApiResult,
+# 导出异常
+from .exceptions import (
+    ApiModuleNotFoundError,
+    ApiNotFoundError,
+    DocumentParseError,
+    DomainError,
+    InvalidApiDefinitionError,
 )
+from .models import (
+    ApiCatalog,
+    ApiDefinition,
+    ApiList,
+    ApiResult,
+    ApiSummary,
+    Category,
+    LogCategory,
+    LogEntry,
+    LogStatus,
+    Parameter,
+)
+from .ports.api_executor import ApiExecutor
 
 # 导出端口接口
 from .ports.api_repository import ApiRepository
-from .ports.api_executor import ApiExecutor
-
-# 导出异常
-from .exceptions import (
-    DomainError,
-    ApiNotFoundError,
-    DocumentParseError,
-    ApiModuleNotFoundError,
-    InvalidApiDefinitionError,
-)
 
 __all__ = [
     # 模型
@@ -32,6 +35,9 @@ __all__ = [
     "Parameter",
     "ApiDefinition",
     "ApiResult",
+    "LogCategory",
+    "LogStatus",
+    "LogEntry",
     # 端口接口
     "ApiRepository",
     "ApiExecutor",

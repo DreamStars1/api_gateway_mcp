@@ -1,405 +1,316 @@
 """订阅管理页面
 
-管理 API 模块的变更通知订阅关系。
+管理各项目下 API 模块的变更通知订阅关系（基于 ``module_subscriptions``）。
 """
-import streamlit as st
+
+from __future__ import annotations
+
+import sqlite3
+
 import pandas as pd
-from typing import List, Dict, Any, Optional, Tuple
-import re
+import streamlit as st
 
-from app.infrastructure.adapters.database_repo import DatabaseRepository
 from app.application.use_cases.get_all_modules import GetAllModulesUseCase
+from app.infrastructure.adapters.database_repo import DatabaseRepository
 from app.infrastructure.config import settings
+from app.interfaces.admin_ui.common import (
+    get_database_path,
+    validate_email,
+    validate_notification_address,
+    validate_webhook_url,
+)
 
 
-def get_database_path() -> str:
-    """获取数据库路径"""
-    db_path = settings.project_root / "data" / "api_gateway.db"
-    return str(db_path)
+def _render_module_subscriptions_tab(
+    db_repo: DatabaseRepository,
+    project_name: str,
+    module_names: list[str],
+) -> None:
+    """按模块管理订阅关系：列表、移除、启用/停用、从已有订阅者添加或新建。"""
+    st.markdown("### 按模块管理订阅")
 
+    selected_module = st.selectbox(
+        "选择模块", options=module_names, key="selected_module_subscriptions"
+    )
 
-def validate_email(email: str) -> Tuple[bool, Optional[str]]:
-    """验证邮箱格式
-    
-    Args:
-        email: 待验证的邮箱
-        
-    Returns:
-        Tuple[bool, Optional[str]]: (是否有效, 错误消息)
-    """
-    if not email or not email.strip():
-        return (False, "邮箱不能为空")
-    
-    email_pattern = re.compile(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
-    if not email_pattern.match(email.strip()):
-        return (False, "邮箱格式不正确")
-    
-    return (True, None)
+    subs = db_repo.list_subscriptions_by_module(selected_module, project_name)
 
+    if subs:
+        st.markdown(f"#### {selected_module} 的订阅 ({len(subs)} 条)")
 
-def validate_webhook_url(url: str) -> Tuple[bool, Optional[str]]:
-    """验证飞书 Webhook URL 格式
-    
-    Args:
-        url: 待验证的 URL
-        
-    Returns:
-        Tuple[bool, Optional[str]]: (是否有效, 错误消息)
-    """
-    if not url or not url.strip():
-        return (False, "Webhook URL 不能为空")
-    
-    url = url.strip()
-    # 飞书 Webhook URL 通常以 https://open.feishu.cn/open-apis/bot/v2/hook/ 开头
-    if not url.startswith("https://open.feishu.cn/open-apis/bot/v2/hook/"):
-        return (False, "飞书 Webhook URL 格式不正确，应以 https://open.feishu.cn/open-apis/bot/v2/hook/ 开头")
-    
-    return (True, None)
-
-
-def render_subscriptions_page():
-    """渲染订阅管理页面"""
-    st.title("📧 订阅管理")
-    st.markdown("管理 API 模块的变更通知订阅关系。当模块发生接口变动时，系统会自动通知订阅者。")
-    
-    # 获取数据库路径
-    db_path = get_database_path()
-    
-    try:
-        # 初始化依赖
-        db_repo = DatabaseRepository(db_path=db_path)
-        get_all_uc = GetAllModulesUseCase(db_repo)
-        
-        # 获取所有模块
-        modules = get_all_uc.execute()
-        module_names = [m.name for m in modules] if modules else []
-        
-        if not module_names:
-            st.warning("⚠️ 暂无模块数据，请先在「模块管理」页面同步模块信息。")
-            return
-        
-        # 标签页：按模块查看 / 所有订阅者
-        tab1, tab2 = st.tabs(["📋 按模块管理", "👥 所有订阅者"])
-        
-        with tab1:
-            st.markdown("### 按模块管理订阅")
-            
-            # 选择模块
-            selected_module = st.selectbox(
-                "选择模块",
-                options=module_names,
-                key="selected_module_subscriptions"
+        df_data = []
+        for s in subs:
+            sub_st = "✅ 关系启用" if s["subscription_active"] else "❌ 关系停用"
+            suber_st = "✅ 档案启用" if s["subscriber_active"] else "❌ 档案停用"
+            df_data.append(
+                {
+                    "关系ID": s["subscription_id"],
+                    "订阅者": s["subscriber_name"],
+                    "通知方式": "📧 邮件"
+                    if s["notification_type"] == "email"
+                    else "💬 飞书",
+                    "通知地址": s["notification_address"],
+                    "关系状态": sub_st,
+                    "档案状态": suber_st,
+                }
             )
-            
-            if selected_module:
-                # 获取该模块的订阅者
-                subscribers = db_repo.get_all_subscribers(module_name=selected_module)
-                
-                # 显示订阅者列表
-                if subscribers:
-                    st.markdown(f"#### {selected_module} 的订阅者 ({len(subscribers)} 个)")
-                    
-                    # 创建 DataFrame 用于显示
-                    df_data = []
-                    for sub in subscribers:
-                        status = "✅ 活跃" if sub["is_active"] else "❌ 已停用"
-                        df_data.append({
-                            "ID": sub["id"],
-                            "订阅者": sub["subscriber_name"],
-                            "通知方式": "📧 邮件" if sub["notification_type"] == "email" else "💬 飞书",
-                            "通知地址": sub["notification_address"],
-                            "状态": status
-                        })
-                    
-                    df = pd.DataFrame(df_data)
-                    st.dataframe(df, use_container_width=True, hide_index=True)
-                    
-                    # 操作按钮
-                    col1, col2, col3 = st.columns(3)
-                    
-                    with col1:
-                        if st.button("➕ 添加订阅者", key=f"add_{selected_module}"):
-                            st.session_state[f"show_add_form_{selected_module}"] = True
+        st.dataframe(pd.DataFrame(df_data), use_container_width=True, hide_index=True)
+
+        pending_rm_key = "subscriptions_pending_remove_rel_id"
+        if pending_rm_key not in st.session_state:
+            st.session_state[pending_rm_key] = None
+
+        st.markdown("##### 单条操作")
+        for s in subs:
+            sid = s["subscription_id"]
+            c1, c2, c3 = st.columns([2, 2, 2])
+            with c1:
+                st.caption(f"关系 #{sid} · {s['subscriber_name']}")
+            with c2:
+                if st.session_state.get(pending_rm_key) == sid:
+                    st.warning("确认移除此订阅关系？")
+                    rc1, rc2 = st.columns(2)
+                    with rc1:
+                        if st.button("确认移除", key=f"confirm_rm_{project_name}_{selected_module}_{sid}", type="primary"):
+                            db_repo.remove_subscription(sid)
+                            st.session_state[pending_rm_key] = None
+                            st.success("已移除该订阅关系")
                             st.rerun()
-                    
-                    with col2:
-                        if st.button("🔄 刷新", key=f"refresh_{selected_module}"):
+                    with rc2:
+                        if st.button("取消", key=f"cancel_rm_{project_name}_{selected_module}_{sid}"):
+                            st.session_state[pending_rm_key] = None
                             st.rerun()
-                
                 else:
-                    st.info(f"📭 模块 {selected_module} 暂无订阅者")
-                    
-                    # 添加订阅者按钮
-                    if st.button("➕ 添加第一个订阅者", key=f"add_first_{selected_module}"):
-                        st.session_state[f"show_add_form_{selected_module}"] = True
+                    if st.button("移除订阅", key=f"remove_sub_{project_name}_{selected_module}_{sid}"):
+                        st.session_state[pending_rm_key] = sid
                         st.rerun()
-                
-                # 添加订阅者表单（移到 if/else 分支之外，确保无论有没有订阅者都能显示）
-                if st.session_state.get(f"show_add_form_{selected_module}", False):
-                    st.divider()
-                    with st.form(f"add_subscriber_form_{selected_module}"):
-                        st.markdown("#### 添加新订阅者")
-                        
-                        subscriber_name = st.text_input("订阅者姓名 *", key=f"name_{selected_module}")
-                        notification_type = st.selectbox(
-                            "通知方式 *",
-                            options=["email", "feishu"],
-                            format_func=lambda x: "📧 邮件" if x == "email" else "💬 飞书",
-                            key=f"type_{selected_module}"
+            with c3:
+                toggle_label = "停用关系" if s["subscription_active"] else "启用关系"
+                if st.button(
+                    toggle_label,
+                    key=f"toggle_sub_{project_name}_{selected_module}_{sid}",
+                ):
+                    db_repo.set_subscription_active(sid, not s["subscription_active"])
+                    st.rerun()
+    else:
+        st.info(f"📭 模块 {selected_module} 暂无订阅关系")
+
+    st.divider()
+    st.markdown("#### 添加订阅者到此模块")
+
+    all_sub = db_repo.list_subscribers(include_inactive=True)
+    if not all_sub:
+        st.info("系统中尚无订阅者档案，请先前往「订阅者管理」页面创建订阅者。")
+        return
+
+    choice_labels = ["➕ 新建订阅者…"] + [
+        f"{r['id']} · {r['name']} ({r['notification_type']})" for r in all_sub
+    ]
+    pick = st.selectbox("选择已有订阅者或新建", options=choice_labels, key="pick_sub_for_module")
+
+    if pick.startswith("➕"):
+        with st.form(f"create_and_bind_{selected_module}_{project_name}"):
+            name = st.text_input("订阅者姓名 *", key=f"new_name_mod_{selected_module}")
+            ntype = st.selectbox(
+                "通知方式 *",
+                options=["email", "feishu"],
+                format_func=lambda x: "📧 邮件" if x == "email" else "💬 飞书",
+                key=f"new_type_mod_{selected_module}",
+            )
+            addr = st.text_input(
+                "通知地址 *",
+                key=f"new_addr_mod_{selected_module}",
+            )
+            ok, err = (
+                validate_email(addr) if ntype == "email" else validate_webhook_url(addr)
+            )
+            submitted = st.form_submit_button("创建并订阅", type="primary")
+            if submitted:
+                if not name or not name.strip():
+                    st.error("订阅者姓名不能为空")
+                elif not ok:
+                    st.error(err or "地址无效")
+                else:
+                    try:
+                        new_id = db_repo.create_subscriber(
+                            name.strip(), ntype, addr.strip()
                         )
-                        
-                        if notification_type == "email":
-                            notification_address = st.text_input(
-                                "邮箱地址 *",
-                                key=f"address_{selected_module}",
-                                help="输入订阅者的邮箱地址"
-                            )
-                            is_valid, error_msg = validate_email(notification_address)
-                        else:
-                            notification_address = st.text_input(
-                                "飞书 Webhook URL *",
-                                key=f"address_{selected_module}",
-                                help="输入飞书机器人的 Webhook URL"
-                            )
-                            is_valid, error_msg = validate_webhook_url(notification_address)
-                        
-                        col_submit, col_cancel = st.columns(2)
-                        with col_submit:
-                            submitted = st.form_submit_button("✅ 添加", type="primary")
-                        with col_cancel:
-                            cancelled = st.form_submit_button("❌ 取消")
-                        
-                        if cancelled:
-                            st.session_state[f"show_add_form_{selected_module}"] = False
-                            st.rerun()
-                        
-                        if submitted:
-                            if not subscriber_name or not subscriber_name.strip():
-                                st.error("❌ 订阅者姓名不能为空")
-                            elif not is_valid:
-                                st.error(f"❌ {error_msg}")
-                            else:
-                                try:
-                                    db_repo.add_subscriber(
-                                        module_name=selected_module,
-                                        subscriber_name=subscriber_name.strip(),
-                                        notification_type=notification_type,
-                                        notification_address=notification_address.strip()
-                                    )
-                                    st.success(f"✅ 已为模块 {selected_module} 添加订阅者 {subscriber_name}")
-                                    st.session_state[f"show_add_form_{selected_module}"] = False
-                                    st.rerun()
-                                except Exception as e:
-                                    st.error(f"❌ 添加失败: {str(e)}")
-        
-        with tab2:
-            st.markdown("### 所有订阅者")
-            
-            # 获取所有订阅者
-            all_subscribers = db_repo.get_all_subscribers()
-            
-            if all_subscribers:
-                # 筛选选项
-                col_filter1, col_filter2 = st.columns(2)
-                with col_filter1:
-                    filter_module = st.selectbox(
-                        "筛选模块",
-                        options=["全部"] + module_names,
-                        key="filter_module_all"
-                    )
-                with col_filter2:
-                    filter_status = st.selectbox(
-                        "筛选状态",
-                        options=["全部", "活跃", "已停用"],
-                        key="filter_status_all"
-                    )
-                
-                # 应用筛选
-                filtered_subscribers = all_subscribers
-                if filter_module != "全部":
-                    filtered_subscribers = [s for s in filtered_subscribers if s["module_name"] == filter_module]
-                if filter_status != "全部":
-                    is_active_filter = filter_status == "活跃"
-                    filtered_subscribers = [s for s in filtered_subscribers if s["is_active"] == is_active_filter]
-                
-                st.markdown(f"#### 共 {len(filtered_subscribers)} 个订阅者")
-                
-                # 创建 DataFrame
-                df_data = []
-                for sub in filtered_subscribers:
-                    status = "✅ 活跃" if sub["is_active"] else "❌ 已停用"
-                    df_data.append({
-                        "ID": sub["id"],
-                        "模块": sub["module_name"],
-                        "订阅者": sub["subscriber_name"],
-                        "通知方式": "📧 邮件" if sub["notification_type"] == "email" else "💬 飞书",
-                        "通知地址": sub["notification_address"],
-                        "状态": status
-                    })
-                
-                df = pd.DataFrame(df_data)
-                st.dataframe(df, use_container_width=True, hide_index=True)
-                
-                # 批量操作
-                st.markdown("#### 批量操作")
-                col_batch1, col_batch2 = st.columns(2)
-                
-                with col_batch1:
-                    if st.button("➕ 添加订阅者", key="add_all"):
-                        st.session_state["show_add_form_all"] = True
+                        db_repo.add_subscription(new_id, project_name, selected_module)
+                        st.success("已创建订阅者并添加订阅关系")
                         st.rerun()
-                
-                # 添加订阅者表单（全局）
-                if st.session_state.get("show_add_form_all", False):
-                    with st.form("add_subscriber_form_all"):
-                        st.markdown("#### 添加新订阅者")
-                        
-                        selected_module_add = st.selectbox(
-                            "模块 *",
-                            options=module_names,
-                            key="module_add_all"
-                        )
-                        subscriber_name = st.text_input("订阅者姓名 *", key="name_add_all")
-                        notification_type = st.selectbox(
-                            "通知方式 *",
-                            options=["email", "feishu"],
-                            format_func=lambda x: "📧 邮件" if x == "email" else "💬 飞书",
-                            key="type_add_all"
-                        )
-                        
-                        if notification_type == "email":
-                            notification_address = st.text_input(
-                                "邮箱地址 *",
-                                key="address_add_all"
-                            )
-                            is_valid, error_msg = validate_email(notification_address)
-                        else:
-                            notification_address = st.text_input(
-                                "飞书 Webhook URL *",
-                                key="address_add_all"
-                            )
-                            is_valid, error_msg = validate_webhook_url(notification_address)
-                        
-                        col_submit, col_cancel = st.columns(2)
-                        with col_submit:
-                            submitted = st.form_submit_button("✅ 添加", type="primary")
-                        with col_cancel:
-                            cancelled = st.form_submit_button("❌ 取消")
-                        
-                        if cancelled:
-                            st.session_state["show_add_form_all"] = False
-                            st.rerun()
-                        
-                        if submitted:
-                            if not subscriber_name or not subscriber_name.strip():
-                                st.error("❌ 订阅者姓名不能为空")
-                            elif not is_valid:
-                                st.error(f"❌ {error_msg}")
-                            else:
-                                try:
-                                    db_repo.add_subscriber(
-                                        module_name=selected_module_add,
-                                        subscriber_name=subscriber_name.strip(),
-                                        notification_type=notification_type,
-                                        notification_address=notification_address.strip()
-                                    )
-                                    st.success(f"✅ 已为模块 {selected_module_add} 添加订阅者 {subscriber_name}")
-                                    st.session_state["show_add_form_all"] = False
-                                    st.rerun()
-                                except Exception as e:
-                                    st.error(f"❌ 添加失败: {str(e)}")
-                
-                # 编辑/删除订阅者
-                st.markdown("#### 编辑订阅者")
-                edit_id = st.number_input(
-                    "输入订阅者 ID",
-                    min_value=1,
-                    value=1,
-                    key="edit_subscriber_id"
-                )
-                
-                # 查找订阅者
-                subscriber_to_edit = next((s for s in all_subscribers if s["id"] == edit_id), None)
-                
-                if subscriber_to_edit:
-                    with st.form(f"edit_subscriber_form_{edit_id}"):
-                        st.markdown(f"#### 编辑订阅者 ID: {edit_id}")
-                        
-                        new_name = st.text_input(
-                            "订阅者姓名",
-                            value=subscriber_to_edit["subscriber_name"],
-                            key=f"edit_name_{edit_id}"
-                        )
-                        new_type = st.selectbox(
+                    except sqlite3.IntegrityError:
+                        st.error("该通知地址已存在，请从上方选择已有订阅者")
+                    except Exception as e:  # noqa: BLE001
+                        st.error(f"操作失败: {e}")
+    else:
+        # parse id from "123 · name..."
+        subscriber_id = int(pick.split("·", 1)[0].strip())
+        if st.button("将此订阅者关联到当前模块", key=f"bind_existing_{selected_module}_{subscriber_id}"):
+            try:
+                db_repo.add_subscription(subscriber_id, project_name, selected_module)
+                st.success("已添加订阅关系")
+                st.rerun()
+            except sqlite3.IntegrityError:
+                st.warning("该订阅者已订阅此模块")
+            except Exception as e:  # noqa: BLE001
+                st.error(f"操作失败: {e}")
+
+
+def _render_all_subscribers_tab(
+    db_repo: DatabaseRepository,
+    project_name: str,
+    module_names: list[str],
+) -> None:
+    """当前项目下全部订阅关系汇总，支持订阅者档案内联编辑。"""
+    st.markdown("### 当前项目下的订阅关系")
+
+    rows = db_repo.list_subscriptions_by_project(project_name)
+
+    edit_key = "subscriptions_editing_subscriber_id"
+    if edit_key not in st.session_state:
+        st.session_state[edit_key] = None
+
+    if not rows:
+        st.info("📭 当前项目暂无订阅关系")
+        return
+
+    filter_mod = st.selectbox(
+        "筛选模块",
+        options=["全部"] + module_names,
+        key="subscriptions_filter_module",
+    )
+    filter_status = st.selectbox(
+        "筛选关系状态",
+        options=["全部", "关系启用", "关系停用"],
+        key="subscriptions_filter_status",
+    )
+
+    filtered = rows
+    if filter_mod != "全部":
+        filtered = [r for r in filtered if r["module_name"] == filter_mod]
+    if filter_status == "关系启用":
+        filtered = [r for r in filtered if r["subscription_active"]]
+    elif filter_status == "关系停用":
+        filtered = [r for r in filtered if not r["subscription_active"]]
+
+    if not filtered:
+        st.info("没有符合筛选条件的订阅关系，请调整筛选项。")
+        return
+
+    st.markdown(f"#### 共 {len(filtered)} 条（筛选后）")
+
+    df_data = []
+    for r in filtered:
+        df_data.append(
+            {
+                "模块": r["module_name"],
+                "订阅者": r["subscriber_name"],
+                "通知方式": r["notification_type"],
+                "通知地址": r["notification_address"],
+                "关系启用": "是" if r["subscription_active"] else "否",
+                "档案启用": "是" if r["subscriber_active"] else "否",
+                "关系ID": r["subscription_id"],
+            }
+        )
+    st.dataframe(pd.DataFrame(df_data), use_container_width=True, hide_index=True)
+
+    st.markdown("##### 行内操作（订阅者档案 / 单条关系）")
+    for r in filtered:
+        sub_id = r["subscriber_id"]
+        rel_id = r["subscription_id"]
+        with st.expander(f"{r['module_name']} · {r['subscriber_name']} (#{rel_id})"):
+            st.caption("修改档案信息将影响该订阅者在所有项目中的通知方式。")
+            c1, c2 = st.columns(2)
+            with c1:
+                if st.button("编辑档案", key=f"edit_prof_{rel_id}"):
+                    st.session_state[edit_key] = (
+                        None if st.session_state[edit_key] == sub_id else sub_id
+                    )
+                    st.rerun()
+            with c2:
+                if st.button("移除此模块订阅", key=f"rm_rel_{rel_id}"):
+                    db_repo.remove_subscription(rel_id)
+                    st.success("已移除")
+                    st.rerun()
+
+            if st.session_state[edit_key] == sub_id:
+                sub = db_repo.get_subscriber_by_id(sub_id)
+                if sub:
+                    with st.form(f"inline_edit_sub_{sub_id}"):
+                        n = st.text_input("姓名", value=sub["name"], key=f"iname_{sub_id}")
+                        nt = st.selectbox(
                             "通知方式",
-                            options=["email", "feishu"],
-                            index=0 if subscriber_to_edit["notification_type"] == "email" else 1,
-                            format_func=lambda x: "📧 邮件" if x == "email" else "💬 飞书",
-                            key=f"edit_type_{edit_id}"
+                            ["email", "feishu"],
+                            index=0 if sub["notification_type"] == "email" else 1,
+                            key=f"itype_{sub_id}",
                         )
-                        
-                        if new_type == "email":
-                            new_address = st.text_input(
-                                "邮箱地址",
-                                value=subscriber_to_edit["notification_address"],
-                                key=f"edit_address_{edit_id}"
-                            )
-                            is_valid, error_msg = validate_email(new_address)
-                        else:
-                            new_address = st.text_input(
-                                "飞书 Webhook URL",
-                                value=subscriber_to_edit["notification_address"],
-                                key=f"edit_address_{edit_id}"
-                            )
-                            is_valid, error_msg = validate_webhook_url(new_address)
-                        
-                        new_active = st.checkbox(
-                            "启用订阅",
-                            value=subscriber_to_edit["is_active"],
-                            key=f"edit_active_{edit_id}"
+                        addr = st.text_input(
+                            "地址",
+                            value=sub["notification_address"],
+                            key=f"iaddr_{sub_id}",
                         )
-                        
-                        col_save, col_delete, col_cancel = st.columns(3)
-                        with col_save:
-                            save_clicked = st.form_submit_button("💾 保存", type="primary")
-                        with col_delete:
-                            delete_clicked = st.form_submit_button("🗑️ 删除", type="secondary")
-                        with col_cancel:
-                            cancel_clicked = st.form_submit_button("❌ 取消")
-                        
-                        if cancel_clicked:
+                        active = st.checkbox("档案启用", value=sub["is_active"], key=f"iact_{sub_id}")
+                        save = st.form_submit_button("保存")
+                        cancel = st.form_submit_button("取消")
+                        if cancel:
+                            st.session_state[edit_key] = None
                             st.rerun()
-                        
-                        if delete_clicked:
-                            try:
-                                db_repo.delete_subscriber(edit_id)
-                                st.success(f"✅ 已删除订阅者 ID: {edit_id}")
-                                st.rerun()
-                            except Exception as e:
-                                st.error(f"❌ 删除失败: {str(e)}")
-                        
-                        if save_clicked:
-                            if not is_valid:
-                                st.error(f"❌ {error_msg}")
+                        if save:
+                            ok, err = validate_notification_address(nt, addr)
+                            if not ok:
+                                st.error(err or "校验失败")
                             else:
                                 try:
                                     db_repo.update_subscriber(
-                                        subscriber_id=edit_id,
-                                        subscriber_name=new_name.strip() if new_name.strip() else None,
-                                        notification_type=new_type if new_type != subscriber_to_edit["notification_type"] else None,
-                                        notification_address=new_address.strip() if new_address.strip() != subscriber_to_edit["notification_address"] else None,
-                                        is_active=new_active if new_active != subscriber_to_edit["is_active"] else None
+                                        sub_id, n.strip(), nt, addr.strip(), active
                                     )
-                                    st.success(f"✅ 已更新订阅者 ID: {edit_id}")
+                                    st.session_state[edit_key] = None
+                                    st.success("已更新")
                                     st.rerun()
-                                except Exception as e:
-                                    st.error(f"❌ 更新失败: {str(e)}")
-                else:
-                    st.info(f"ℹ️ 未找到 ID 为 {edit_id} 的订阅者")
-            
-            else:
-                st.info("📭 暂无订阅者，请添加第一个订阅者。")
-    
-    except Exception as e:
-        st.error(f"❌ 发生错误: {str(e)}")
+                                except sqlite3.IntegrityError:
+                                    st.error("该通知地址已存在")
+                                except Exception as e:  # noqa: BLE001
+                                    st.error(str(e))
+
+
+def render_subscriptions_page() -> None:
+    """渲染订阅管理页面（按模块 / 项目汇总）。"""
+    st.title("📧 订阅管理")
+    st.markdown("管理各项目下「模块 ↔ 订阅者」关系；订阅者档案请在「订阅者管理」维护。")
+
+    db_path = get_database_path()
+
+    try:
+        db_repo = DatabaseRepository(db_path=db_path)
+        projects = db_repo.list_projects(include_inactive=False)
+        project_names = (
+            [p["name"] for p in projects] if projects else [settings.default_project_name]
+        )
+        selected_project = st.selectbox(
+            "当前项目",
+            options=project_names,
+            index=project_names.index(settings.default_project_name)
+            if settings.default_project_name in project_names
+            else 0,
+            key="selected_project_subscriptions",
+            help="订阅数据按项目隔离（module_subscriptions.project_name）",
+        )
+        get_all_uc = GetAllModulesUseCase(db_repo)
+        modules = get_all_uc.execute(project_name=selected_project)
+        module_names = [m.name for m in modules] if modules else []
+
+        if not module_names:
+            st.warning("⚠️ 暂无模块数据，请先在「模块管理」同步模块。")
+            return
+
+        tab1, tab2 = st.tabs(["📋 按模块管理", "👥 本项目订阅汇总"])
+
+        with tab1:
+            _render_module_subscriptions_tab(db_repo, selected_project, module_names)
+
+        with tab2:
+            _render_all_subscribers_tab(db_repo, selected_project, module_names)
+
+    except Exception as e:  # noqa: BLE001
+        st.error(f"❌ 发生错误: {e}")
         st.exception(e)

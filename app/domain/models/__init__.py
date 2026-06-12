@@ -7,10 +7,13 @@
 
 所有模型都使用 Pydantic BaseModel，支持类型验证和序列化。
 """
-from .catalog import Category, ApiCatalog, ApiList
-from .definition import ApiSummary, Parameter, ApiDefinition
-from .runtime import ApiResult
+
+from .catalog import ApiCatalog, ApiList, Category
+from .definition import ApiDefinition, ApiSummary, Parameter
+from .log_entry import LogCategory, LogEntry, LogStatus
 from .module import Module
+from .notification_payload import NotificationHighlight, NotificationPayload, NotificationStats
+from .runtime import ApiResult
 
 __all__ = [
     "Category",
@@ -21,4 +24,10 @@ __all__ = [
     "ApiDefinition",
     "ApiResult",
     "Module",
+    "LogCategory",
+    "LogStatus",
+    "LogEntry",
+    "NotificationPayload",
+    "NotificationStats",
+    "NotificationHighlight",
 ]

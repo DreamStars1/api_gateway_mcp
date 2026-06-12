@@ -27,9 +27,9 @@
 2. **编辑 `.env` 文件**，确保使用 `host.docker.internal`：
 
 ```env
-# API 配置（Docker 环境必须使用 host.docker.internal）
-API_BASE_URL=http://host.docker.internal:8081
-SWAGGER_BASE_URL=http://host.docker.internal:8081
+# API 配置（Docker 环境必须使用 host.docker.internal，端口需匹配实际服务）
+API_BASE_URL=http://host.docker.internal:8080
+SWAGGER_BASE_URL=http://host.docker.internal:8080
 
 # MCP 服务器配置（SSE 模式）
 MCP_HOST=0.0.0.0

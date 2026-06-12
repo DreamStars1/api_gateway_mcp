@@ -25,6 +25,11 @@
 
 ### 安装
 
+> **GitHub 克隆后首次设置提示**  
+> 1. 务必执行 `cp .env.example .env`（或 Windows Copy-Item）并编辑 `.env`  
+> 2. 不要提交 `.env` 或 `data/*.db` 到 Git（已在 `.gitignore` 中忽略）  
+> 3. 文档服务端口需与实际 Swagger 服务端口一致（docker-compose 默认示例为 8080）
+
 #### 方式一：本地开发（推荐）
 
 **Windows:**
@@ -37,11 +42,14 @@ cd api_gateway_mcp
 # 2. 设置虚拟环境
 .\setup_venv.ps1
 
-# 3. 配置环境变量
+# 3. 配置环境变量（关键步骤）
 Copy-Item .env.example .env
-# 编辑 .env 文件，配置你的 API 地址
+# 编辑 .env 文件，设置 API_BASE_URL / SWAGGER_BASE_URL 为你的后端服务地址和端口
 
-# 4. 运行应用
+# 4. （可选）运行测试验证环境
+.\tests\run_tests.ps1
+
+# 5. 运行应用
 python -m app.main
 ```
 
@@ -56,11 +64,14 @@ cd api_gateway_mcp
 chmod +x setup_venv.sh
 ./setup_venv.sh
 
-# 3. 配置环境变量
+# 3. 配置环境变量（关键步骤）
 cp .env.example .env
-# 编辑 .env 文件，配置你的 API 地址
+# 编辑 .env 文件，设置 API_BASE_URL / SWAGGER_BASE_URL 为你的后端服务地址和端口
 
-# 4. 运行应用
+# 4. （可选）运行测试验证环境
+./tests/run_tests.sh
+
+# 5. 运行应用
 python -m app.main
 ```
 
@@ -71,10 +82,10 @@ python -m app.main
 git clone <repository-url>
 cd api_gateway_mcp
 
-# 2. 配置环境变量
+# 2. 配置环境变量（关键步骤）
 cp .env.example .env
-# 编辑 .env 文件，配置你的 API 地址
-# ⚠️ 重要：Docker 环境必须使用 host.docker.internal，不能使用 localhost
+# 编辑 .env 文件，Docker 环境必须使用 host.docker.internal
+# 端口需匹配实际 Swagger 服务端口（docker-compose 默认 8080）
 
 # 3. 启动服务
 # Windows
@@ -88,15 +99,11 @@ chmod +x docker-start.sh
 # http://localhost:8501
 ```
 
-## 📖 使用指南
+## 📖 使用指南（核心用法）
 
-### MCP 配置
+### 1. MCP 配置（Cursor 示例）
 
-#### Cursor 配置
-
-1. 打开 Cursor 设置
-2. 找到 MCP 服务器配置
-3. 添加以下配置：
+在 Cursor 的 `settings.json` 中添加：
 
 ```json
 {
@@ -104,35 +111,50 @@ chmod +x docker-start.sh
     "openapi-gateway": {
       "command": "python",
       "args": ["-m", "app.main"],
-      "env": {
-        "PYTHONPATH": "/path/to/api_gateway_mcp"
-      },
+      "env": { "PYTHONPATH": "/path/to/api_gateway_mcp" },
       "cwd": "/path/to/api_gateway_mcp"
     }
   }
 }
 ```
 
-详细配置说明请查看：[MCP 配置指南](documents/MCP_CONFIGURATION.md)
+启动后，Cursor 即可通过 MCP 资源和工具调用后端 API。
 
-### 使用示例
+### 2. 三级查询流程（必须严格遵守）
 
-在 Cursor/Claude 中，你可以这样使用：
+**严禁直接猜测参数**，必须按以下顺序操作：
 
+1. **获取模块列表**  
+   资源：`mcp://gateway/modules`  
+   返回示例：`["User", "Order", "Payment"]`
+
+2. **获取模块下的 API 列表**  
+   资源：`mcp://gateway/docs/{module}`  
+   返回该模块下所有接口的 path、method、summary。
+
+3. **获取 API 详细定义**  
+   资源：`mcp://gateway/api/{module}/{path}/{method}`  
+   返回完整的 JSON Schema 参数定义（含必填项、类型、描述）。
+
+4. **调用 API**  
+   工具：`call_api`  
+   按第 3 步拿到的 schema 构建参数后调用。
+
+**示例提示词**：
 ```
-我想调用后端 API 获取用户信息。请帮我：
-1. 先查看有哪些可用的 API 模块
-2. 找到用户相关的 API
-3. 查看获取用户信息的 API 详细定义
-4. 生成调用该 API 的 JavaScript 代码
+我想获取用户信息，请先列出可用模块，再找到 User 模块下的接口，查看获取用户详情的完整参数定义，最后帮我调用该接口。
 ```
 
-系统会自动执行三级查询流程：
+系统会自动按上述四步执行，LLM 可根据返回的 schema 自我修正参数。
 
-1. 获取模块列表
-2. 获取模块下的 API 列表
-3. 获取 API 详细定义
-4. 生成调用代码
+### 3. 管理界面
+
+- 访问 `http://localhost:8501`
+- 可视化查看模块、接口、变更日志
+- 配置通知（邮件 / 飞书 Webhook）
+- 手动触发服务发现与变更检测
+
+详细部署与配置见 `documents/` 目录下的对应文档。
 
 ## 📁 项目结构
 
@@ -199,9 +221,9 @@ api_gateway_mcp/
 主要配置项（`.env` 文件）：
 
 ```env
-# API 配置
-API_BASE_URL=http://localhost:8081
-SWAGGER_BASE_URL=http://localhost:8081
+# API 配置（示例，端口需与实际 Swagger 服务一致）
+API_BASE_URL=http://localhost:8080
+SWAGGER_BASE_URL=http://localhost:8080
 
 # MCP 服务器配置（SSE 模式）
 MCP_HOST=0.0.0.0
