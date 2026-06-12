@@ -103,7 +103,21 @@ chmod +x docker-start.sh
 
 ### 1. MCP 配置（Cursor 示例）
 
-在 Cursor 的 `settings.json` 中添加：
+#### 方式一：SSE / HTTP 模式（推荐，Docker 部署后使用）
+
+在 Cursor 的 `settings.json` 中添加远程服务地址：
+
+```json
+{
+  "mcpServers": {
+    "openapi-gateway": {
+      "url": "http://localhost:8000/sse"
+    }
+  }
+}
+```
+
+#### 方式二：本地 Stdio 模式（开发调试用）
 
 ```json
 {
